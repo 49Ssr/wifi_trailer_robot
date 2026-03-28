@@ -6,8 +6,10 @@
 
 // -----------------------------------------------------------------------------
 // Simple telemetry source
-// Uses one encoder channel per wheel and broadcasts:
+// Uses one encoder channel per wheel and sends:
 // TEL,leftRPM,rightRPM,leftCount,rightCount,mode
+// Prefer unicast to last known controller IP.
+// Fall back to broadcast only if no peer known.
 // -----------------------------------------------------------------------------
 
 static constexpr uint8_t L_ENC_A = A0;
@@ -16,7 +18,7 @@ static constexpr uint8_t R_ENC_A = A2;
 static constexpr float COUNTS_PER_REV = 50.0f;
 static constexpr float RPM_ALPHA = 0.35f;
 
-static constexpr uint16_t TELEMETRY_PORT = 4211;
+static constexpr uint16_t TELEMETRY_PORT = UDP_TELEM_PORT;
 static constexpr uint32_t RPM_UPDATE_MS = 1000;
 static constexpr uint32_t TELEMETRY_SEND_MS = 200;
 
@@ -51,6 +53,11 @@ static IPAddress make_broadcast_ip()
   );
 }
 
+static IPAddress make_peer_ip()
+{
+  return IPAddress(g_peer_ip_0, g_peer_ip_1, g_peer_ip_2, g_peer_ip_3);
+}
+
 void telemetry_init()
 {
   pinMode(L_ENC_A, INPUT_PULLUP);
@@ -77,7 +84,7 @@ void telemetry_init()
   Serial.print("[TEL] Port ");
   Serial.println(TELEMETRY_PORT);
 
-  Serial.print("[TEL] Broadcast ");
+  Serial.print("[TEL] Fallback broadcast ");
   Serial.println(make_broadcast_ip());
 }
 
@@ -127,7 +134,7 @@ void telemetry_update()
 
   lastSendMs = now;
 
-  IPAddress destinationIp = make_broadcast_ip();
+  IPAddress destinationIp = g_peer_valid ? make_peer_ip() : make_broadcast_ip();
 
   char message[96];
   snprintf(
@@ -147,7 +154,10 @@ void telemetry_update()
 
   if (now - lastDebugMs >= 1000) {
     lastDebugMs = now;
-    Serial.print("[TEL] ");
+
+    Serial.print("[TEL] to ");
+    Serial.print(destinationIp);
+    Serial.print(" -> ");
     Serial.println(message);
   }
 }

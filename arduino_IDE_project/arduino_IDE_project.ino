@@ -2,7 +2,6 @@
 #include "controller_map.h"
 #include "status_leds.h"
 #include "telemetry.h"
-#include "wifi_secrets.h"
 
 bool g_peer_valid = false;
 uint8_t g_peer_ip_0 = 0;
@@ -14,8 +13,8 @@ uint8_t g_peer_ip_3 = 0;
 // Wi-Fi credentials
 // Keep real credentials in wifi_secrets.h and do not commit that file.
 // -----------------------------------------------------------------------------
-const char* WIFI_SSID = SECRET_WIFI_SSID;
-const char* WIFI_PASS = SECRET_WIFI_PASS;
+const char* WIFI_SSID = "HOTSPOT_NAME";
+const char* WIFI_PASS = "HOTSPOT_PASSWORD";
 
 // -----------------------------------------------------------------------------
 // Global mode state

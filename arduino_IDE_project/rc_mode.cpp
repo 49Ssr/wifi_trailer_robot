@@ -221,6 +221,14 @@ void rc_init()
 
   g_ctl.valid = false;
   g_ctl.lastPacketMs = millis();
+
+  // Reset remembered controller host on boot/init.
+  g_peer_valid = false;
+  g_peer_ip_0 = 0;
+  g_peer_ip_1 = 0;
+  g_peer_ip_2 = 0;
+  g_peer_ip_3 = 0;
+
   lastServoUpdateMs = millis();
 
   Serial.print("[RC] Servo on D");
@@ -266,6 +274,14 @@ void rc_tick()
 
   g_ctl = parsedState;
 
+  // Remember the last controller host that sent a valid control packet.
+  // Telemetry can unicast back to this PC instead of relying on broadcast.
+  g_peer_valid = true;
+  g_peer_ip_0 = remoteIp[0];
+  g_peer_ip_1 = remoteIp[1];
+  g_peer_ip_2 = remoteIp[2];
+  g_peer_ip_3 = remoteIp[3];
+
   if (g_mode == MODE_RC) {
     float throttle = g_ctl.r2 - g_ctl.l2;
     float steer = g_ctl.lx;
@@ -302,14 +318,21 @@ void rc_tick()
     if (now - lastDebugMs > 250) {
       lastDebugMs = now;
 
-      Serial.print("[RC] thr=");
+      Serial.print("[RC] from ");
+      Serial.print(remoteIp);
+      Serial.print(" thr=");
       Serial.print(throttle, 3);
       Serial.print(" st=");
       Serial.print(steer, 3);
       Serial.print(" ry=");
       Serial.print(g_ctl.ry, 3);
       Serial.print(" servoUs=");
-      Serial.println(servoPulseUs);
+      Serial.print(servoPulseUs);
+      Serial.print(" peer=");
+      Serial.print(g_peer_ip_0); Serial.print(".");
+      Serial.print(g_peer_ip_1); Serial.print(".");
+      Serial.print(g_peer_ip_2); Serial.print(".");
+      Serial.println(g_peer_ip_3);
     }
   }
 }
